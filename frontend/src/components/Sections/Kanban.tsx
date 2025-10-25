@@ -7,6 +7,9 @@ import {
   Tag,
   ChevronDown,
   AlertTriangle,
+  MoreVertical,
+  Edit,
+  Trash2,
 } from "lucide-react";
 import { Task } from "../../types";
 import TaskFormModal from "../Modals/TaskFormModal";
@@ -27,6 +30,8 @@ export default function Kanban() {
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
+  const [editingTask, setEditingTask] = useState<TaskDTO | null>(null);
 
   useEffect(() => {
     loadProjects();
@@ -186,6 +191,27 @@ export default function Kanban() {
     setDragOverColumn(null);
   };
 
+  const handleDeleteTask = async (taskId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm('Êtes-vous sûr de vouloir supprimer cette tâche ?')) return;
+
+    try {
+      await taskService.deleteTask(taskId);
+      await loadTasks();
+      setOpenMenuId(null);
+    } catch (err) {
+      console.error('Erreur lors de la suppression de la tâche:', err);
+      setError('Impossible de supprimer la tâche');
+    }
+  };
+
+  const handleEditTask = (task: TaskDTO, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingTask(task);
+    setShowTaskForm(true);
+    setOpenMenuId(null);
+  };
+
   const TaskCard = ({ task }: { task: TaskDTO }) => {
     const isDragging = draggedTask?.id === task.id;
 
@@ -198,18 +224,49 @@ export default function Kanban() {
           isDragging ? "opacity-50 rotate-2 scale-105" : ""
         }`}
       >
-        
+
         <div className="flex items-start justify-between mb-3">
           <h4 className="font-medium text-gray-900 dark:text-white text-sm">
             {task.title}
           </h4>
-          <span
-            className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(
-              task.priority
-            )}`}
-          >
-            {task.priority}
-          </span>
+          <div className="flex items-center gap-2">
+            <span
+              className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(
+                task.priority
+              )}`}
+            >
+              {task.priority}
+            </span>
+            <div className="relative">
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setOpenMenuId(openMenuId === task.id ? null : task.id);
+                }}
+                className="p-1 hover:bg-gray-100 dark:hover:bg-gray-700 rounded transition-colors"
+              >
+                <MoreVertical className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+              </button>
+              {openMenuId === task.id && (
+                <div className="absolute right-0 mt-2 w-40 bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 z-10">
+                  <button
+                    onClick={(e) => handleEditTask(task, e)}
+                    className="w-full px-4 py-2 text-left text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 rounded-t-lg"
+                  >
+                    <Edit className="h-4 w-4" />
+                    Modifier
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteTask(task.id, e)}
+                    className="w-full px-4 py-2 text-left text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-2 rounded-b-lg"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Supprimer
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </div>
 
         {task.description && (
@@ -470,21 +527,30 @@ export default function Kanban() {
 
       <TaskFormModal
         isOpen={showTaskForm}
-        onClose={() => setShowTaskForm(false)}
+        onClose={() => {
+          setShowTaskForm(false);
+          setEditingTask(null);
+        }}
         onSubmit={async (taskData) => {
           try {
-            await taskService.createTask({
-              ...taskData,
-              status: "TODO",
-            });
+            if (editingTask) {
+              await taskService.updateTask(editingTask.id, taskData);
+            } else {
+              await taskService.createTask({
+                ...taskData,
+                status: "TODO",
+              });
+            }
             await loadTasks();
             setShowTaskForm(false);
+            setEditingTask(null);
           } catch (err) {
-            console.error("Erreur lors de la création de la tâche:", err);
-            setError("Impossible de créer la tâche");
+            console.error("Erreur lors de la création/modification de la tâche:", err);
+            setError("Impossible de créer/modifier la tâche");
           }
         }}
         projectId={selectedProject || undefined}
+        initialTask={editingTask || undefined}
       />
     </div>
   );

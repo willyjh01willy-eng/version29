@@ -25,6 +25,8 @@ export default function Dashboard() {
     completedTasks: 0,
     successRate: 0,
     daysRemaining: 0,
+    totalProjects: 0,
+    totalTasks: 0,
   });
 
   useEffect(() => {
@@ -56,6 +58,8 @@ export default function Dashboard() {
           completedTasks,
           successRate,
           daysRemaining: 0,
+          totalProjects: completedProjects,
+          totalTasks: tasks.length,
         });
 
       } else if (authUser.role === 'ENCADREUR') {
@@ -89,6 +93,8 @@ export default function Dashboard() {
           completedTasks,
           successRate,
           daysRemaining: 0,
+          totalProjects: completedProjects,
+          totalTasks: tasksForMyInterns.length,
         });
 
       } else if (authUser.role === 'STAGIAIRE') {
@@ -125,6 +131,8 @@ export default function Dashboard() {
           completedTasks,
           successRate: avgProgress,
           daysRemaining,
+          totalProjects: myProjects.length,
+          totalTasks: tasks.length,
         });
       }
     } catch (error: any) {
@@ -211,7 +219,7 @@ export default function Dashboard() {
             value={metrics.daysRemaining}
             icon={Calendar}
             color="bg-blue-500"
-            trend={{ value: 0, isPositive: false }}
+            subtitle={`Total projets: ${metrics.totalProjects}`}
           />
         ) : (
           <MetricCard
@@ -219,7 +227,6 @@ export default function Dashboard() {
             value={metrics.totalInterns}
             icon={Users}
             color="bg-blue-500"
-            trend={{ value: 0, isPositive: true }}
           />
         )}
         <MetricCard
@@ -227,21 +234,20 @@ export default function Dashboard() {
           value={metrics.activeProjects}
           icon={FolderOpen}
           color="bg-green-500"
-          trend={{ value: 0, isPositive: true }}
+          subtitle={`Total projets terminés: ${metrics.totalProjects}`}
         />
         <MetricCard
           title="Tâches Terminées"
           value={metrics.completedTasks}
           icon={CheckSquare}
           color="bg-red-500"
-          trend={{ value: 0, isPositive: true }}
+          subtitle={`Total tâches: ${metrics.totalTasks}`}
         />
         <MetricCard
           title={authUser?.role === 'STAGIAIRE' ? 'Progression Moyenne' : 'Taux de Réussite'}
           value={`${Math.round(metrics.successRate)}%`}
           icon={TrendingUp}
           color="bg-orange-500"
-          trend={{ value: 0, isPositive: true }}
         />
       </div>
 
